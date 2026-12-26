@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedEnhance — Medical Image Enhancement Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --content: #0f172a;
+      --card: #111827;
+      --sidebar: #0f172a;
+      --border: #1f2937;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --accent: #10b981;
+    }
+    html[data-theme="light"] {
+      --background: #f8fafc;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --accent: #059669;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    }
+    .matrix-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 9999px;
+    }
+    .compare-stage {
+      touch-action: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- Hidden File Input -->
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--primary)]" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold leading-tight tracking-tight">MedEnhance Dashboard</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Linear Algebra &amp; NumPy Workflow for Medical Image Enhancement</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Toggle light / dark theme">
+          Light Mode
+        </button>
+        <button id="headerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Upload Scan
+        </button>
+        <button id="headerResetBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+          Reset Transform
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- 5-Step Workflow Pipeline Strip -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">MedEnhance 5-Step Workflow</span>
+        <span id="workflowStatusBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+          All 5 steps active
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <a href="#step1" class="group rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition px-3 py-2.5 flex items-center gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full text-[var(--primary)] text-xs font-bold flex items-center justify-center" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">1</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate group-hover:text-[var(--primary)] transition">Upload Image</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">MRI / CT / X-ray</div>
+          </div>
+        </a>
+        <a href="#step2" class="group rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition px-3 py-2.5 flex items-center gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full text-[var(--primary)] text-xs font-bold flex items-center justify-center" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">2</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate group-hover:text-[var(--primary)] transition">Matrix Form</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">NumPy representation</div>
+          </div>
+        </a>
+        <a href="#step3" class="group rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition px-3 py-2.5 flex items-center gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full text-[var(--primary)] text-xs font-bold flex items-center justify-center" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">3</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate group-hover:text-[var(--primary)] transition">Transform</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">Contrast &amp; brightness</div>
+          </div>
+        </a>
+        <a href="#step4" class="group rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition px-3 py-2.5 flex items-center gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full text-[var(--primary)] text-xs font-bold flex items-center justify-center" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">4</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate group-hover:text-[var(--primary)] transition">Matrix Properties</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">Rank &amp; nullity check</div>
+          </div>
+        </a>
+        <a href="#step5" class="group rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:border-emerald-500/70 transition px-3 py-2.5 flex items-center gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-emerald-500/20 text-emerald-500 text-xs font-bold flex items-center justify-center">5</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate text-emerald-500">Compare &amp; Export</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">Histogram &amp; PNG</div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>Image Matrix Shape</span>
+          <span class="font-mono">uint8</span>
+        </div>
+        <div id="kpiShape" class="text-xl font-semibold mt-1 font-mono">256 × 256</div>
+        <div id="kpiPixels" class="text-xs text-[var(--muted-foreground)] mt-1">65,536 total pixels · Grayscale</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>Mean Intensity (A → B)</span>
+          <span id="kpiMeanDelta" class="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">+0.0</span>
+        </div>
+        <div id="kpiMean" class="text-xl font-semibold mt-1 font-mono">0.0 → 0.0</div>
+        <div id="kpiStd" class="text-xs text-[var(--muted-foreground)] mt-1">Contrast (σ): 0.0 → 0.0</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>Matrix Rank (Enhanced B)</span>
+          <span id="kpiGridTag" class="font-mono">32 × 32</span>
+        </div>
+        <div id="kpiRank" class="text-xl font-semibold mt-1 font-mono">32 / 32</div>
+        <div id="kpiRankCompare" class="text-xs text-[var(--muted-foreground)] mt-1">Original rank(A): 32 · nullity(B): 0</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>Rank–Nullity Theorem</span>
+          <span id="kpiTheoremBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Verified</span>
+        </div>
+        <div id="kpiTheoremEq" class="text-xl font-semibold mt-1 font-mono">32 + 0 = 32</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1 font-mono">rank(B) + nullity(B) = n</div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Grid -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <!-- Left Column: Step 1 & Step 3 -->
+      <div class="xl:col-span-5 space-y-5">
+        <!-- Step 1: Upload Medical Image -->
+        <div id="step1" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-semibold text-[var(--primary)]" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">Step 1</span>
+                <h2 class="text-sm sm:text-base font-semibold">Upload Medical Image</h2>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">Select a built-in synthetic MRI, CT, or X-ray scan, or upload your own image.</p>
+            </div>
+            <span id="sourceBadge" class="text-xs font-medium px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap">Sample Scan</span>
+          </div>
+
+          <!-- Sample Scans -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button data-sample="xray" type="button" class="sample-btn rounded-lg border-2 border-[var(--primary)] bg-[var(--background)] p-2 text-left transition cursor-pointer">
+              <canvas id="thumb-xray" width="96" height="96" class="w-full aspect-square rounded-md bg-black mb-1.5"></canvas>
+              <div class="text-xs font-semibold leading-tight">Chest X-Ray</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Low contrast</div>
+            </button>
+            <button data-sample="mri" type="button" class="sample-btn rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-left hover:border-[var(--primary)] transition cursor-pointer">
+              <canvas id="thumb-mri" width="96" height="96" class="w-full aspect-square rounded-md bg-black mb-1.5"></canvas>
+              <div class="text-xs font-semibold leading-tight">Brain MRI</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Axial T1 slice</div>
+            </button>
+            <button data-sample="ct" type="button" class="sample-btn rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-left hover:border-[var(--primary)] transition cursor-pointer">
+              <canvas id="thumb-ct" width="96" height="96" class="w-full aspect-square rounded-md bg-black mb-1.5"></canvas>
+              <div class="text-xs font-semibold leading-tight">Abdomen CT</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Cross-section</div>
+            </button>
+          </div>
+
+          <!-- Drag & Drop Zone -->
+          <div id="dropZone" class="rounded-lg border border-dashed border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition p-4 text-center cursor-pointer">
+            <div class="flex flex-col items-center gap-1.5">
+              <svg class="w-6 h-6 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <div class="text-xs font-medium">Drop MRI / CT / X-ray image here, or <span class="text-[var(--primary)] underline">browse</span></div>
+              <div class="text-xs text-[var(--muted-foreground)]">PNG, JPG, WebP, or BMP · Processed locally in browser</div>
+            </div>
+          </div>
+
+          <!-- Scan Info + Analysis Grid Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)] text-xs">
+            <div id="activeFileInfo" class="text-[var(--muted-foreground)] truncate">Active: <span class="text-[var(--foreground)] font-medium">Chest X-Ray (Synthetic)</span></div>
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              <span>Rank Matrix:</span>
+              <select id="analysisSizeSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1 text-xs outline-none">
+                <option value="16">16 × 16</option>
+                <option value="24">24 × 24</option>
+                <option value="32" selected>32 × 32</option>
+                <option value="48">48 × 48</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Step 3: Apply Mathematical Transformation -->
+        <div id="step3" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-semibold text-[var(--primary)]" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">Step 3</span>
+                <h2 class="text-sm sm:text-base font-semibold">Mathematical Transformation</h2>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">Adjust contrast (α), brightness (β), gamma (γ), and rank tolerance (ε).</p>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer select-none">
+              <input id="invertToggle" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5" />
+              Invert
+            </label>
+          </div>
+
+          <!-- Live Equation -->
+          <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] px-3.5 py-2.5">
+            <div class="text-xs text-[var(--muted-foreground)] mb-1">Active Pixel Transformation Formula</div>
+            <div id="formulaDisplay" class="font-mono text-xs sm:text-sm font-medium text-[var(--foreground)] break-words">
+              B[i,j] = clip(1.45 · A[i,j] − 18, 0, 255)
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium">Contrast (α)</span>
+                <span id="alphaVal" class="font-mono font-semibold text-[var(--primary)]">1.45</span>
+              </div>
+              <input id="alphaSlider" type="range" min="0.20" max="3.00" step="0.05" value="1.45" class="w-full" />
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                <span>0.20 (flat)</span><span>1.00 (neutral)</span><span>3.00 (high)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium">Brightness (β)</span>
+                <span id="betaVal" class="font-mono font-semibold text-[var(--primary)]">-18</span>
+              </div>
+              <input id="betaSlider" type="range" min="-120" max="120" step="1" value="-18" class="w-full" />
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                <span>−120 (dark)</span><span>0</span><span>+120 (bright)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium">Gamma Correction (γ)</span>
+                <span id="gammaVal" class="font-mono font-semibold text-[var(--primary)]">1.00</span>
+              </div>
+              <input id="gammaSlider" type="range" min="0.40" max="2.50" step="0.05" value="1.00" class="w-full" />
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                <span>0.40 (darker mids)</span><span>1.00 (linear)</span><span>2.50 (brighter mids)</span>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium">Pivot Tolerance for Rank (ε)</span>
+                <span id="tolVal" class="font-mono font-semibold text-[var(--primary)]">1e-6</span>
+              </div>
+              <input id="tolSlider" type="range" min="0" max="7" step="1" value="0" class="w-full" />
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                <span>Exact (1e-6)</span><span>Effective rank</span><span>Coarse (30)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Presets -->
+          <div>
+            <div class="text-xs font-medium text-[var(--muted-foreground)] mb-2">Quick Enhancement Presets</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-preset="original" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition cursor-pointer">Original</button>
+              <button data-preset="xray-boost" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition cursor-pointer">X-Ray Boost</button>
+              <button data-preset="bone" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition cursor-pointer">High Bone CT</button>
+              <button data-preset="mri-bright" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition cursor-pointer">Brighten MRI</button>
+              <button data-preset="clip-demo" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs border border-amber-500/40 bg-amber-500/10 text-amber-500 hover:border-amber-500 transition cursor-pointer">Extreme Clip (Drop Rank)</button>
+            </div>
+          </div>
+
+          <!-- Equivalent NumPy Snippet -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <div class="px-3 py-1.5 border-b border-[var(--border)] flex items-center justify-between">
+              <span class="text-xs font-medium text-[var(--muted-foreground)]">Equivalent NumPy Pipeline</span>
+              <button id="copyCodeBtn" type="button" class="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer">Copy code</button>
+            </div>
+            <pre id="numpySnippet" class="p-3 text-xs font-mono overflow-x-auto leading-relaxed text-[var(--foreground)]"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Step 5 Visual Comparison & Histogram -->
+      <div id="step5" class="xl:col-span-7 space-y-5">
+        <!-- Image Comparison Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/15 text-emerald-500">Step 5</span>
+                <h2 class="text-sm sm:text-base font-semibold">Enhanced Image Comparison &amp; Download</h2>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">Click any spot on the scan to inspect its 8×8 pixel matrix below.</p>
+            </div>
+
+            <!-- View Switcher -->
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+              <button data-mode="split" type="button" class="mode-btn px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer transition">Split Slider</button>
+              <button data-mode="side" type="button" class="mode-btn px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition">Side-by-Side</button>
+              <button data-mode="diff" type="button" class="mode-btn px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition">Diff |B−A|</button>
+            </div>
+          </div>
+
+          <!-- Split Slider Stage -->
+          <div id="splitView" class="flex justify-center">
+            <div id="compareStage" class="compare-stage relative w-full max-w-[520px] aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-black cursor-ew-resize">
+              <canvas id="splitCanvas" class="w-full h-full block"></canvas>
+              <span class="pointer-events-none absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 text-white text-xs font-medium border border-white/15">Original A</span>
+              <span class="pointer-events-none absolute top-3 right-3 px-2 py-0.5 rounded bg-emerald-600/85 text-white text-xs font-medium border border-white/15">Enhanced B</span>
+              <div id="splitHandle" class="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white shadow-lg" style="left: 50%;">
+                <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white text-slate-900 shadow-lg flex items-center justify-center border border-slate-300">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18l-6-6 6-6" />
+                    <path d="M15 6l6 6-6 6" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Stage -->
+          <div id="sideView" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium">Original Matrix A</span>
+                <span id="origRangeTag" class="font-mono text-[var(--muted-foreground)]">[0, 255]</span>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-black aspect-square">
+                <canvas id="origCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-emerald-500">Enhanced Matrix B</span>
+                <span id="enhRangeTag" class="font-mono text-[var(--muted-foreground)]">[0, 255]</span>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-black aspect-square">
+                <canvas id="enhCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Difference Stage -->
+          <div id="diffView" class="hidden space-y-2">
+            <div class="flex justify-center">
+              <div class="w-full max-w-[480px] aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-black">
+                <canvas id="diffCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+            <div class="flex items-center justify-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span>0 (no change)</span>
+              <div class="w-40 h-2.5 rounded-full" style="background: linear-gradient(90deg, #0b1020, #0ea5e9, #10b981, #f59e0b, #ef4444);"></div>
+              <span id="diffMaxLabel">|B−A| max</span>
+            </div>
+          </div>
+
+          <!-- Export Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">
+              Inspecting window: <span id="roiCoordLabel" class="font-mono font-medium text-[var(--foreground)]">[100:108, 100:108]</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="downloadPngBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download PNG
+              </button>
+              <button id="downloadCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+                Export Matrix CSV
+              </button>
+              <button id="downloadJsonBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+                Export Report JSON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histogram Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-semibold">Pixel Intensity Histogram (0–255)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Hover over the chart to inspect exact pixel counts per intensity level.</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="showOrigHist" type="checkbox" checked class="accent-sky-500 w-3.5 h-3.5" />
+                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-500/80"></span>
+                Original A
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="showEnhHist" type="checkbox" checked class="accent-emerald-500 w-3.5 h-3.5" />
+                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500/85"></span>
+                Enhanced B
+              </label>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[220px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <canvas id="histCanvas" class="w-full h-full block"></canvas>
+            <div id="histTooltip" class="pointer-events-none hidden absolute top-2 right-2 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-mono shadow-sm"></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Shadow Clip (= 0)</div>
+              <div id="clipLowStat" class="font-mono font-semibold mt-0.5">0.0%</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Highlight Clip (= 255)</div>
+              <div id="clipHighStat" class="font-mono font-semibold mt-0.5">0.0%</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Dynamic Range A</div>
+              <div id="dynRangeA" class="font-mono font-semibold mt-0.5">0</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Dynamic Range B</div>
+              <div id="dynRangeB" class="font-mono font-semibold mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Step 2 Matrix Representation & Step 4 Rank-Nullity Verification -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <!-- Step 2: Matrix Representation -->
+      <div id="step2" class="xl:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold text-[var(--primary)]" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">Step 2</span>
+              <h2 class="text-sm sm:text-base font-semibold">Matrix Representation (NumPy View)</h2>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">8×8 pixel intensity slice at the selected scan coordinates.</p>
+          </div>
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+            <button data-mat="orig" type="button" class="mat-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)] cursor-pointer">A</button>
+            <button data-mat="enh" type="button" class="mat-btn px-2 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">B</button>
+            <button data-mat="diff" type="button" class="mat-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)] cursor-pointer">B−A</button>
+          </div>
+        </div>
+
+        <!-- 8x8 Heatmap Table -->
+        <div class="matrix-scroll overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+          <div id="matrixGrid" class="grid grid-cols-8 gap-1 min-w-[340px]"></div>
+        </div>
+
+        <!-- Offset Controls -->
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Row offset</span>
+              <span id="rowOffVal" class="font-mono font-medium">100</span>
+            </div>
+            <input id="rowOffsetSlider" type="range" min="0" max="248" step="1" value="100" class="w-full" />
+          </label>
+          <label class="space-y-1">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Col offset</span>
+              <span id="colOffVal" class="font-mono font-medium">100</span>
+            </div>
+            <input id="colOffsetSlider" type="range" min="0" max="248" step="1" value="100" class="w-full" />
+          </label>
+        </div>
+
+        <!-- NumPy Array Preview -->
+        <pre id="arrayTextPreview" class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+      </div>
+
+      <!-- Step 4: Matrix Properties & Rank-Nullity Verification -->
+      <div id="step4" class="xl:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold text-[var(--primary)]" style="background: color-mix(in srgb, var(--primary) 14%, transparent);">Step 4</span>
+              <h2 class="text-sm sm:text-base font-semibold">Matrix Properties &amp; Rank–Nullity Theorem</h2>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">Computed via Gaussian elimination with partial pivoting on the resampled analysis matrix.</p>
+          </div>
+          <span id="theoremPill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 whitespace-nowrap">
+            ✓ Theorem Verified
+          </span>
+        </div>
+
+        <!-- Visual Rank + Nullity Stacked Bars -->
+        <div class="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium">Original Matrix A</span>
+              <span id="barLabelA" class="font-mono text-[var(--muted-foreground)]">rank 32 + nullity 0 = 32</span>
+            </div>
+            <div class="w-full h-4 rounded-md overflow-hidden bg-[var(--border)] flex">
+              <div id="barRankA" class="h-full bg-sky-500 transition-all duration-200" style="width: 100%;"></div>
+              <div id="barNullA" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium">Enhanced Matrix B</span>
+              <span id="barLabelB" class="font-mono text-[var(--muted-foreground)]">rank 32 + nullity 0 = 32</span>
+            </div>
+            <div class="w-full h-4 rounded-md overflow-hidden bg-[var(--border)] flex">
+              <div id="barRankB" class="h-full bg-emerald-500 transition-all duration-200" style="width: 100%;"></div>
+              <div id="barNullB" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-4 text-xs text-[var(--muted-foreground)] pt-1">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Rank(A)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Rank(B)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Nullity = n − rank</span>
+          </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="overflow-x-auto rounded-lg border border-[var(--border)]">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="px-3 py-2 font-medium">Property</th>
+                <th class="px-3 py-2 font-medium text-right">Original A</th>
+                <th class="px-3 py-2 font-medium text-right">Enhanced B</th>
+              </tr>
+            </thead>
+            <tbody id="propsTableBody" class="divide-y divide-[var(--border)] font-mono"></tbody>
+          </table>
+        </div>
+
+        <!-- Mathematical Insight -->
+        <div id="mathInsightBox" class="rounded-lg border border-[var(--border)] p-3 text-xs leading-relaxed" style="background: color-mix(in srgb, var(--primary) 9%, transparent);"></div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-[var(--muted-foreground)] pb-4 pt-1">
+      MedEnhance Workflow · All image processing and linear algebra run locally in your browser (no data leaves your device).
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const TOL_LEVELS = [1e-6, 1e-4, 1e-2, 0.1, 1, 5, 15, 30];
+      const TOL_LABELS = ['1e-6', '1e-4', '1e-2', '0.1', '1', '5', '15', '30'];
+
+      const state = {
+        width: 256,
+        height: 256,
+        origWidth: 256,
+        origHeight: 256,
+        sourceName: 'Chest X-Ray (Synthetic)',
+        sourceType: 'Sample Scan',
+        sampleKey: 'xray',
+        origPixels: new Uint8Array(256 * 256),
+        enhPixels: new Uint8Array(256 * 256),
+        histOrig: new Uint32Array(256),
+        histEnh: new Uint32Array(256),
+        alpha: 1.45,
+        beta: -18,
+        gamma: 1.0,
+        invert: false,
+        tolIndex: 0,
+        analysisSize: 32,
+        matMode: 'enh',
+        viewMode: 'split',
+        splitPos: 0.5,
+        roiRow: 100,
+        roiCol: 100,
+        analysisA: null,
+        analysisB: null,
+        lastStatsA: null,
+        lastStatsB: null
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      // Deterministic pseudo-random helper for realistic medical texture
+      function seededNoise(x, y, seed) {
+        const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 43.123) * 43758.5453;
+        return n - Math.floor(n);
+      }
+
+      // Generate realistic synthetic medical scans (256x256 grayscale)
+      function generateSampleScan(type, w = 256, h = 256) {
+        const data = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          const ny = (y / (h - 1)) * 2 - 1;
+          for (let x = 0; x < w; x++) {
+            const nx = (x / (w - 1)) * 2 - 1;
+            const r = Math.hypot(nx, ny);
+            let val = 0;
+
+            if (type === 'xray') {
+              // Low-contrast Chest X-ray silhouette
+              val = 42 + 12 * (1 - Math.min(1, r));
+              const torso = (nx * nx) / 0.72 + (ny * ny) / 1.15;
+              if (torso < 1.0) {
+                val += 76 * Math.pow(1 - torso, 0.35);
+                // Lung fields (darker air-filled regions)
+                const leftLung = Math.pow((nx + 0.34) / 0.28, 2) + Math.pow((ny + 0.02) / 0.55, 2);
+                const rightLung = Math.pow((nx - 0.34) / 0.28, 2) + Math.pow((ny + 0.02) / 0.55, 2);
+                if (leftLung < 1) {
+                  val -= 56 * Math.pow(1 - leftLung, 0.5);
+                  // Faint bronchial markings
+                  val += 6 * Math.sin((nx + 0.2) * 28 + Math.sin(ny * 10) * 1.6);
+                }
+                if (rightLung < 1) {
+                  val -= 56 * Math.pow(1 - rightLung, 0.5);
+                  val += 6 * Math.sin((nx - 0.2) * 28 - Math.sin(ny * 10) * 1.6);
+                }
+                // Heart shadow (slightly left of center in AP view)
+                const heart = Math.pow((nx - 0.08) / 0.24, 2) + Math.pow((ny - 0.24) / 0.30, 2);
+                if (heart < 1) val += 44 * Math.pow(1 - heart, 0.6);
+                // Spine & mediastinum
+                const spine = Math.exp(-Math.pow(nx / 0.075, 2));
+                val += 36 * spine;
+                // Curved ribs
+                if (Math.abs(ny) < 0.66 && Math.abs(nx) < 0.74) {
+                  const ribPhase = Math.sin((ny - 0.22 * nx * nx) * 29.0);
+                  const ribBand = Math.max(0, ribPhase - 0.35);
+                  val += 28 * ribBand * (1 - Math.abs(nx) * 0.45);
+                }
+                // Clavicles
+                const clavY = -0.50 + 0.14 * Math.abs(nx) + 0.08 * nx * nx;
+                const clav = Math.exp(-Math.pow((ny - clavY) / 0.032, 2)) * (Math.abs(nx) < 0.68 ? 1 : 0);
+                val += 28 * clav;
+                // Diaphragm domes
+                if (ny > 0.42 + 0.12 * Math.sin(nx * 3.1)) {
+                  val += 48 * Math.min(1, (ny - 0.42) * 4);
+                }
+                // Subtle pulmonary nodule for clinical interest
+                const nodule = Math.pow((nx - 0.32) / 0.065, 2) + Math.pow((ny + 0.14) / 0.065, 2);
+                if (nodule < 1) val += 24 * Math.pow(1 - nodule, 1.5);
+              }
+              // Keep deliberately compressed so enhancement shines
+              val = 28 + val * 0.76 + (seededNoise(x, y, 3) - 0.5) * 6;
+            } else if (type === 'mri') {
+              // Axial Brain MRI T1-like slice
+              val = 8;
+              const skull = (nx * nx) / 0.54 + (ny * ny) / 0.72;
+              if (skull < 1.0 && skull > 0.80) {
+                // Bright scalp & skull rim
+                val = 158 - 40 * Math.abs(skull - 0.90) * 6;
+              } else if (skull <= 0.80) {
+                // Dark CSF ring
+                val = 26;
+                const brain = (nx * nx) / 0.44 + (ny * ny) / 0.58;
+                if (brain < 1.0) {
+                  // Gray & white matter with cortical folding texture
+                  const angle = Math.atan2(ny, nx);
+                  const folds = Math.sin(angle * 11 + Math.sin(r * 18) * 1.4) * Math.cos(r * 22);
+                  val = 108 + 26 * (1 - brain) + 20 * folds;
+                  // Interhemispheric fissure
+                  const fissure = Math.exp(-Math.pow(nx / 0.022, 2)) * (Math.abs(ny) > 0.18 ? 1 : 0.25);
+                  val -= 68 * fissure;
+                  // Butterfly-shaped lateral ventricles (dark CSF)
+                  const lv = Math.pow((Math.abs(nx) - 0.115) / 0.095, 2) + Math.pow((ny + 0.02 + Math.abs(nx) * 0.15) / 0.19, 2);
+                  if (lv < 1.0) {
+                    val = 24 + 14 * lv;
+                  }
+                  // Subtle hyperintense focal lesion
+                  const lesion = Math.pow((nx - 0.28) / 0.085, 2) + Math.pow((ny + 0.20) / 0.085, 2);
+                  if (lesion < 1.0) {
+                    val += 55 * Math.pow(1 - lesion, 1.3);
+                  }
+                }
+              }
+              val += (seededNoise(x, y, 7) - 0.5) * 7;
+            } else {
+              // Abdominal CT cross-section inside circular FOV
+              val = 6;
+              if (r < 0.94) {
+                val = 16;
+                const body = (nx * nx) / 0.62 + (ny * ny) / 0.44;
+                if (body < 1.0) {
+                  // Subcutaneous fat & muscle wall
+                  val = body > 0.78 ? 52 : 84;
+                  // Liver (large organ on patient's right / viewer's left)
+                  const liver = Math.pow((nx + 0.28) / 0.30, 2) + Math.pow((ny + 0.06) / 0.24, 2);
+                  if (liver < 1.0) val = 128 + 12 * Math.sin(nx * 14) * Math.cos(ny * 14);
+                  // Spleen (viewer's right)
+                  const spleen = Math.pow((nx - 0.46) / 0.15, 2) + Math.pow((ny - 0.02) / 0.18, 2);
+                  if (spleen < 1.0) val = 122 + 8 * (1 - spleen);
+                  // Stomach (air/fluid pocket)
+                  const stomach = Math.pow((nx - 0.14) / 0.18, 2) + Math.pow((ny + 0.16) / 0.14, 2);
+                  if (stomach < 1.0) val = ny < -0.18 ? 22 : 66;
+                  // Kidneys
+                  const lk = Math.pow((nx + 0.22) / 0.11, 2) + Math.pow((ny - 0.21) / 0.13, 2);
+                  const rk = Math.pow((nx - 0.22) / 0.11, 2) + Math.pow((ny - 0.21) / 0.13, 2);
+                  if (lk < 1.0 || rk < 1.0) val = 136;
+                  // Aorta
+                  const aorta = Math.pow((nx - 0.04) / 0.055, 2) + Math.pow((ny - 0.12) / 0.055, 2);
+                  if (aorta < 1.0) val = 185;
+                  // Bright vertebra / spine
+                  const spine = Math.pow(nx / 0.10, 2) + Math.pow((ny - 0.30) / 0.11, 2);
+                  if (spine < 1.0) val = 212 - 22 * Math.pow(1 - spine, 2);
+                  // Subtle rib segments along wall
+                  const wallAngle = Math.atan2(ny, nx);
+                  if (body > 0.72 && body < 0.85 && Math.sin(wallAngle * 8) > 0.68) {
+                    val = 205;
+                  }
+                }
+              }
+              val += (seededNoise(x, y, 13) - 0.5) * 6;
+            }
+
+            data[y * w + x] = Math.max(0, Math.min(255, Math.round(val)));
+          }
+        }
+        return data;
+      }
+
+      // Draw grayscale Uint8Array to a canvas
+      function drawGrayToCanvas(canvas, pixels, w, h) {
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        const buf = img.data;
+        for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
+          const v = pixels[i];
+          buf[j] = v;
+          buf[j + 1] = v;
+          buf[j + 2] = v;
+          buf[j + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      // Draw difference heatmap |B - A|
+      function drawDiffCanvas(canvas, orig, enh, w, h) {
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        let maxDiff = 1;
+        for (let i = 0; i < orig.length; i++) {
+          const d = Math.abs(enh[i] - orig[i]);
+          if (d > maxDiff) maxDiff = d;
+        }
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        const buf = img.data;
+        for (let i = 0, j = 0; i < orig.length; i++, j += 4) {
+          const t = Math.abs(enh[i] - orig[i]) / maxDiff;
+          let r, g, b;
+          if (t < 0.25) {
+            const k = t / 0.25;
+            r = 11 + k * (14 - 11);
+            g = 16 + k * (165 - 16);
+            b = 32 + k * (233 - 32);
+          } else if (t < 0.55) {
+            const k = (t - 0.25) / 0.30;
+            r = 14 + k * (16 - 14);
+            g = 165 + k * (185 - 165);
+            b = 233 + k * (129 - 233);
+          } else if (t < 0.8) {
+            const k = (t - 0.55) / 0.25;
+            r = 16 + k * (245 - 16);
+            g = 185 + k * (158 - 185);
+            b = 129 + k * (11 - 129);
+          } else {
+            const k = (t - 0.8) / 0.2;
+            r = 245 + k * (239 - 245);
+            g = 158 + k * (68 - 158);
+            b = 11 + k * (68 - 11);
+          }
+          buf[j] = r;
+          buf[j + 1] = g;
+          buf[j + 2] = b;
+          buf[j + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        el('diffMaxLabel').textContent = `|B−A| max: ${maxDiff}`;
+      }
+
+      // Compute basic image statistics & histogram
+      function computeStats(pixels) {
+        const hist = new Uint32Array(256);
+        let min = 255, max = 0, sum = 0, sqSum = 0;
+        const n = pixels.length;
+        for (let i = 0; i < n; i++) {
+          const v = pixels[i];
+          hist[v]++;
+          if (v < min) min = v;
+          if (v > max) max = v;
+          sum += v;
+          sqSum += v * v;
+        }
+        const mean = sum / n;
+        const variance = Math.max(0, sqSum / n - mean * mean);
+        const std = Math.sqrt(variance);
+        const frob = Math.sqrt(sqSum);
+        return { hist, min, max, mean, std, frob, clipLow: hist[0], clipHigh: hist[255], total: n };
+      }
+
+      // Resample grayscale image to n x n Float64Array for interactive linear algebra analysis
+      function resampleToSquare(pixels, w, h, n) {
+        const mat = new Float64Array(n * n);
+        for (let r = 0; r < n; r++) {
+          const sy = Math.min(h - 1, Math.floor((r + 0.5) * h / n));
+          for (let c = 0; c < n; c++) {
+            const sx = Math.min(w - 1, Math.floor((c + 0.5) * w / n));
+            mat[r * n + c] = pixels[sy * w + sx];
+          }
+        }
+        return mat;
+      }
+
+      // Exact Gaussian elimination with partial pivoting for rank calculation
+      function computeMatrixRankAndProps(mat, n, tol) {
+        const A = new Float64Array(mat);
+        let rank = 0;
+        let trace = 0;
+        let sqSum = 0;
+        for (let i = 0; i < n; i++) trace += mat[i * n + i];
+        for (let i = 0; i < mat.length; i++) sqSum += mat[i] * mat[i];
+
+        for (let col = 0; col < n && rank < n; col++) {
+          let pivotRow = rank;
+          let maxAbs = Math.abs(A[rank * n + col]);
+          for (let row = rank + 1; row < n; row++) {
+            const v = Math.abs(A[row * n + col]);
+            if (v > maxAbs) {
+              maxAbs = v;
+              pivotRow = row;
+            }
+          }
+          if (maxAbs <= tol) continue;
+
+          if (pivotRow !== rank) {
+            for (let k = col; k < n; k++) {
+              const tmp = A[rank * n + k];
+              A[rank * n + k] = A[pivotRow * n + k];
+              A[pivotRow * n + k] = tmp;
+            }
+          }
+
+          const pivot = A[rank * n + col];
+          for (let row = rank + 1; row < n; row++) {
+            const factor = A[row * n + col] / pivot;
+            A[row * n + col] = 0;
+            for (let k = col + 1; k < n; k++) {
+              A[row * n + k] -= factor * A[rank * n + k];
+            }
+          }
+          rank++;
+        }
+
+        return {
+          n,
+          rank,
+          nullity: n - rank,
+          verified: rank + (n - rank) === n,
+          trace,
+          frob: Math.sqrt(sqSum)
+        };
+      }
+
+      // Apply mathematical transformation: B = clip(alpha * (invert ? 255 - A : A) + beta, 0, 255)^gamma
+      function applyTransform() {
+        const src = state.origPixels;
+        const dst = state.enhPixels;
+        const { alpha, beta, gamma, invert } = state;
+        const invGamma = gamma !== 1 ? 1 / gamma : 1;
+
+        for (let i = 0; i < src.length; i++) {
+          const base = invert ? (255 - src[i]) : src[i];
+          let v = alpha * base + beta;
+          if (v < 0) v = 0;
+          else if (v > 255) v = 255;
+          if (gamma !== 1) {
+            v = 255 * Math.pow(v / 255, invGamma);
+          }
+          dst[i] = Math.round(v);
+        }
+      }
+
+      // Draw Split Slider Canvas
+      function drawSplitCanvas() {
+        const canvas = el('splitCanvas');
+        const w = state.width;
+        const h = state.height;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        const buf = img.data;
+        const cutX = Math.round(state.splitPos * w);
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w;
+          for (let x = 0; x < w; x++) {
+            const idx = rowOff + x;
+            const v = x < cutX ? state.origPixels[idx] : state.enhPixels[idx];
+            const j = idx * 4;
+            buf[j] = v;
+            buf[j + 1] = v;
+            buf[j + 2] = v;
+            buf[j + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        el('splitHandle').style.left = `${(state.splitPos * 100).toFixed(2)}%`;
+      }
+
+      // Draw Dual Pixel Intensity Histogram
+      let hoverBin = null;
+      function drawHistogram() {
+        const canvas = el('histCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(200, Math.floor(rect.width));
+        const height = Math.max(160, Math.floor(rect.height));
+        if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+          canvas.width = width * dpr;
+          canvas.height = height * dpr;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        const styles = getComputedStyle(document.documentElement);
+        const fgColor = styles.getPropertyValue('--foreground').trim() || '#e5e7eb';
+        const mutedColor = styles.getPropertyValue('--muted-foreground').trim() || '#9ca3af';
+        const borderColor = styles.getPropertyValue('--border').trim() || 'rgba(148,163,184,0.25)';
+
+        const padL = 44, padR = 14, padT = 16, padB = 26;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+
+        const showO = el('showOrigHist').checked;
+        const showE = el('showEnhHist').checked;
+
+        let maxCount = 1;
+        for (let i = 0; i < 256; i++) {
+          if (showO && state.histOrig[i] > maxCount) maxCount = state.histOrig[i];
+          if (showE && state.histEnh[i] > maxCount) maxCount = state.histEnh[i];
+        }
+
+        // Gridlines
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillStyle = mutedColor;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let g = 0; g <= 3; g++) {
+          const y = padT + (plotH * g) / 3;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          const val = Math.round(maxCount * (1 - g / 3));
+          ctx.fillText(val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val), padL - 6, y);
+        }
+
+        const barW = Math.max(1, plotW / 256);
+
+        // Original bars
+        if (showO) {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.55)';
+          for (let i = 0; i < 256; i++) {
+            const hBar = (state.histOrig[i] / maxCount) * plotH;
+            if (hBar > 0.3) {
+              ctx.fillRect(padL + (i / 256) * plotW, padT + plotH - hBar, barW + 0.5, hBar);
+            }
+          }
+        }
+
+        // Enhanced bars
+        if (showE) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.62)';
+          for (let i = 0; i < 256; i++) {
+            const hBar = (state.histEnh[i] / maxCount) * plotH;
+            if (hBar > 0.3) {
+              ctx.fillRect(padL + (i / 256) * plotW, padT + plotH - hBar, barW + 0.5, hBar);
+            }
+          }
+        }
+
+        // Mean dashed markers
+        if (showO && state.lastStatsA) {
+          const mx = padL + (state.lastStatsA.mean / 255) * plotW;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.95)';
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(mx, padT);
+          ctx.lineTo(mx, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (showE && state.lastStatsB) {
+          const mx = padL + (state.lastStatsB.mean / 255) * plotW;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.95)';
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(mx, padT);
+          ctx.lineTo(mx, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hover indicator
+        if (hoverBin !== null && hoverBin >= 0 && hoverBin <= 255) {
+          const hx = padL + ((hoverBin + 0.5) / 256) * plotW;
+          ctx.strokeStyle = fgColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+        }
+
+        // X-axis ticks
+        ctx.fillStyle = mutedColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [0, 64, 128, 192, 255].forEach((tick) => {
+          const tx = padL + (tick / 255) * plotW;
+          ctx.fillText(String(tick), tx, padT + plotH + 6);
+        });
+      }
+
+      // Render 8x8 Matrix Heatmap Inspector & NumPy text preview
+      function renderMatrixInspector() {
+        const grid = el('matrixGrid');
+        const maxRow = Math.max(0, state.height - 8);
+        const maxCol = Math.max(0, state.width - 8);
+        state.roiRow = Math.max(0, Math.min(maxRow, state.roiRow));
+        state.roiCol = Math.max(0, Math.min(maxCol, state.roiCol));
+
+        el('rowOffsetSlider').max = maxRow;
+        el('colOffsetSlider').max = maxCol;
+        el('rowOffsetSlider').value = state.roiRow;
+        el('colOffsetSlider').value = state.roiCol;
+        el('rowOffVal').textContent = state.roiRow;
+        el('colOffVal').textContent = state.roiCol;
+        el('roiCoordLabel').textContent = `[${state.roiRow}:${state.roiRow + 8}, ${state.roiCol}:${state.roiCol + 8}]`;
+
+        const frag = document.createDocumentFragment();
+        const rows = [];
+
+        for (let r = 0; r < 8; r++) {
+          const rowVals = [];
+          for (let c = 0; c < 8; c++) {
+            const idx = (state.roiRow + r) * state.width + (state.roiCol + c);
+            let val, bg, color;
+            if (state.matMode === 'orig') {
+              val = state.origPixels[idx];
+              bg = `rgb(${val}, ${val}, ${val})`;
+              color = val > 130 ? '#0f172a' : '#f8fafc';
+            } else if (state.matMode === 'enh') {
+              val = state.enhPixels[idx];
+              bg = `rgb(${val}, ${val}, ${val})`;
+              color = val > 130 ? '#0f172a' : '#f8fafc';
+            } else {
+              val = state.enhPixels[idx] - state.origPixels[idx];
+              const intensity = Math.min(1, Math.abs(val) / 120);
+              if (val > 0) {
+                bg = `rgba(16, 185, 129, ${(0.18 + intensity * 0.72).toFixed(2)})`;
+              } else if (val < 0) {
+                bg = `rgba(244, 63, 94, ${(0.18 + intensity * 0.72).toFixed(2)})`;
+              } else {
+                bg = 'rgba(100, 116, 139, 0.16)';
+              }
+              color = intensity > 0.5 ? '#ffffff' : 'var(--foreground)';
+            }
+
+            rowVals.push(String(val).padStart(state.matMode === 'diff' ? 4 : 3, ' '));
+            const cell = document.createElement('div');
+            cell.className = 'rounded py-1.5 text-center text-xs font-mono font-medium border border-black/10';
+            cell.style.backgroundColor = bg;
+            cell.style.color = color;
+            cell.textContent = state.matMode === 'diff' && val > 0 ? `+${val}` : String(val);
+            frag.appendChild(cell);
+          }
+          rows.push(rowVals);
+        }
+
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+
+        const label = state.matMode === 'orig' ? 'A' : state.matMode === 'enh' ? 'B' : 'D';
+        const dtype = state.matMode === 'diff' ? 'int16' : 'uint8';
+        const previewLines = rows.slice(0, 4).map((rv) => `  [${rv.join(', ')}, ...],`).join('\n');
+        el('arrayTextPreview').textContent = `${label}_slice = np.array([\n${previewLines}\n  ...\n], dtype=np.${dtype})  # window [${state.roiRow}:${state.roiRow + 8}, ${state.roiCol}:${state.roiCol + 8}]`;
+      }
+
+      // Render formula & equivalent NumPy code
+      function updateFormulaAndCode() {
+        const a = state.alpha.toFixed(2);
+        const b = state.beta;
+        const bStr = b >= 0 ? `+ ${b}` : `− ${Math.abs(b)}`;
+        const inner = state.invert ? `(255 − A[i,j])` : `A[i,j]`;
+        let eq = `B[i,j] = clip(${a} · ${inner} ${bStr}, 0, 255)`;
+        if (state.gamma !== 1.0) {
+          eq = `B[i,j] = 255 · (clip(${a} · ${inner} ${bStr}, 0, 255) / 255)^(1/${state.gamma.toFixed(2)})`;
+        }
+        el('formulaDisplay').textContent = eq;
+
+        const baseExpr = state.invert ? '(255.0 - A)' : 'A';
+        const gammaLine = state.gamma !== 1.0
+          ? `\nB = np.round(255.0 * (B / 255.0) ** (1.0 / ${state.gamma.toFixed(2)})).astype(np.uint8)`
+          : `\nB = np.round(B).astype(np.uint8)`;
+        const code =
+`import numpy as np
+from PIL import Image
+
+# Step 2: Convert image to grayscale matrix
+A = np.array(Image.open("scan.png").convert("L"), dtype=np.float64)
+
+# Step 3: Contrast (α=${a}) & Brightness (β=${b})
+B = np.clip(${a} * ${baseExpr} + (${b}), 0, 255)${gammaLine}
+
+# Step 4: Rank, nullity & Rank-Nullity Theorem
+rank_B = np.linalg.matrix_rank(B)
+nullity_B = B.shape[1] - rank_B
+assert rank_B + nullity_B == B.shape[1]`;
+        el('numpySnippet').textContent = code;
+      }
+
+      // Update KPI cards, Step 4 table, bars, and insight
+      function renderMetrics() {
+        const sA = state.lastStatsA;
+        const sB = state.lastStatsB;
+        const rA = state.analysisA;
+        const rB = state.analysisB;
+        const tolLabel = TOL_LABELS[state.tolIndex];
+
+        el('kpiShape').textContent = `${state.height} × ${state.width}`;
+        el('kpiPixels').textContent = `${sA.total.toLocaleString()} total pixels · Grayscale`;
+
+        el('kpiMean').textContent = `${sA.mean.toFixed(1)} → ${sB.mean.toFixed(1)}`;
+        const mDelta = sB.mean - sA.mean;
+        el('kpiMeanDelta').textContent = `${mDelta >= 0 ? '+' : ''}${mDelta.toFixed(1)}`;
+        el('kpiStd').textContent = `Contrast (σ): ${sA.std.toFixed(1)} → ${sB.std.toFixed(1)}`;
+
+        el('kpiGridTag').textContent = `${rB.n} × ${rB.n}`;
+        el('kpiRank').textContent = `${rB.rank} / ${rB.n}`;
+        el('kpiRankCompare').textContent = `Original rank(A): ${rA.rank} · nullity(B): ${rB.nullity}`;
+
+        el('kpiTheoremEq').textContent = `${rB.rank} + ${rB.nullity} = ${rB.n}`;
+        const ok = rA.verified && rB.verified;
+        el('kpiTheoremBadge').textContent = ok ? 'Verified' : 'Check';
+        el('theoremPill').textContent = ok ? '✓ Rank–Nullity Verified' : 'Mismatch';
+
+        // Histogram clip & range stats
+        el('clipLowStat').textContent = `${((sB.clipLow / sB.total) * 100).toFixed(1)}%`;
+        el('clipHighStat').textContent = `${((sB.clipHigh / sB.total) * 100).toFixed(1)}%`;
+        el('dynRangeA').textContent = `${sA.max - sA.min}  [${sA.min}–${sA.max}]`;
+        el('dynRangeB').textContent = `${sB.max - sB.min}  [${sB.min}–${sB.max}]`;
+        el('origRangeTag').textContent = `[${sA.min}, ${sA.max}]`;
+        el('enhRangeTag').textContent = `[${sB.min}, ${sB.max}]`;
+
+        // Stacked bars
+        const pRankA = (rA.rank / rA.n) * 100;
+        const pRankB = (rB.rank / rB.n) * 100;
+        el('barRankA').style.width = `${pRankA}%`;
+        el('barNullA').style.width = `${100 - pRankA}%`;
+        el('barRankB').style.width = `${pRankB}%`;
+        el('barNullB').style.width = `${100 - pRankB}%`;
+        el('barLabelA').textContent = `rank ${rA.rank} + nullity ${rA.nullity} = ${rA.n}`;
+        el('barLabelB').textContent = `rank ${rB.rank} + nullity ${rB.nullity} = ${rB.n}`;
+
+        // Table
+        const rows = [
+          ['Dimensions (m × n)', `${rA.n} × ${rA.n}`, `${rB.n} × ${rB.n}`],
+          [`Rank (ε = ${tolLabel})`, String(rA.rank), String(rB.rank)],
+          ['Nullity (n − rank)', String(rA.nullity), String(rB.nullity)],
+          ['rank + nullity = n', `${rA.rank}+${rA.nullity}=${rA.n} ✓`, `${rB.rank}+${rB.nullity}=${rB.n} ✓`],
+          ['Frobenius Norm ‖M‖_F', sA.frob.toFixed(0), sB.frob.toFixed(0)],
+          ['Trace Σ M[i,i]', rA.trace.toFixed(0), rB.trace.toFixed(0)],
+          ['Mean / Std (σ)', `${sA.mean.toFixed(1)} / ${sA.std.toFixed(1)}`, `${sB.mean.toFixed(1)} / ${sB.std.toFixed(1)}`],
+          ['Clipped Pixels (0 | 255)', `${sA.clipLow} | ${sA.clipHigh}`, `${sB.clipLow} | ${sB.clipHigh}`]
+        ];
+        el('propsTableBody').innerHTML = rows.map(([k, va, vb]) => `
+          <tr class="hover:bg-[var(--background)]">
+            <td class="px-3 py-2 font-sans text-[var(--muted-foreground)]">${k}</td>
+            <td class="px-3 py-2 text-right">${va}</td>
+            <td class="px-3 py-2 text-right font-semibold">${vb}</td>
+          </tr>`).join('');
+
+        // Dynamic Insight
+        const clipPct = ((sB.clipLow + sB.clipHigh) / sB.total) * 100;
+        let msg;
+        if (rB.rank < rA.rank) {
+          msg = `<strong>Rank decreased (${rA.rank} → ${rB.rank}):</strong> ${clipPct.toFixed(1)}% of pixels are saturated at 0 or 255 (or below ε = ${tolLabel}), creating linearly dependent rows/columns and expanding the null space to <strong>nullity = ${rB.nullity}</strong>. The Rank–Nullity Theorem still holds: ${rB.rank} + ${rB.nullity} = ${rB.n}.`;
+        } else if (rB.rank > rA.rank) {
+          msg = `<strong>Rank increased (${rA.rank} → ${rB.rank}):</strong> Stretching contrast separated previously near-identical intensity bands above tolerance ε = ${tolLabel}, reducing the null space to <strong>${rB.nullity}</strong>.`;
+        } else if (clipPct > 15) {
+          msg = `<strong>Saturation warning:</strong> ${clipPct.toFixed(1)}% of pixels are clipped at 0 or 255. Although rank remains ${rB.rank}/${rB.n}, anatomical detail in clipped regions is lost—try lowering contrast (α) or adjusting brightness (β).`;
+        } else {
+          msg = `<strong>Information preserved:</strong> Rank remained <strong>${rB.rank}/${rB.n}</strong> (nullity = ${rB.nullity}) with minimal clipping (${clipPct.toFixed(1)}%). Contrast (σ) moved from <strong>${sA.std.toFixed(1)}</strong> to <strong>${sB.std.toFixed(1)}</strong>, and <code>rank + nullity = ${rB.n}</code> is verified.`;
+        }
+        el('mathInsightBox').innerHTML = msg;
+      }
+
+      // Full update pipeline
+      function updateAll() {
+        applyTransform();
+
+        const sA = computeStats(state.origPixels);
+        const sB = computeStats(state.enhPixels);
+        state.histOrig = sA.hist;
+        state.histEnh = sB.hist;
+        state.lastStatsA = sA;
+        state.lastStatsB = sB;
+
+        const n = state.analysisSize;
+        const tol = TOL_LEVELS[state.tolIndex];
+        const matA = resampleToSquare(state.origPixels, state.width, state.height, n);
+        const matB = resampleToSquare(state.enhPixels, state.width, state.height, n);
+        state.analysisA = computeMatrixRankAndProps(matA, n, tol);
+        state.analysisB = computeMatrixRankAndProps(matB, n, tol);
+
+        updateFormulaAndCode();
+        drawSplitCanvas();
+        drawGrayToCanvas(el('origCanvas'), state.origPixels, state.width, state.height);
+        drawGrayToCanvas(el('enhCanvas'), state.enhPixels, state.width, state.height);
+        drawDiffCanvas(el('diffCanvas'), state.origPixels, state.enhPixels, state.width, state.height);
+        drawHistogram();
+        renderMatrixInspector();
+        renderMetrics();
+      }
+
+      // Load a sample scan
+      function loadSample(key) {
+        state.sampleKey = key;
+        state.width = 256;
+        state.height = 256;
+        state.origWidth = 256;
+        state.origHeight = 256;
+        state.origPixels = generateSampleScan(key, 256, 256);
+        state.enhPixels = new Uint8Array(256 * 256);
+        const names = {
+          xray: 'Chest X-Ray (Synthetic)',
+          mri: 'Brain MRI (Synthetic)',
+          ct: 'Abdomen CT (Synthetic)'
+        };
+        state.sourceName = names[key];
+        state.sourceType = 'Sample Scan';
+        el('sourceBadge').textContent = state.sourceType;
+        el('activeFileInfo').innerHTML = `Active: <span class="text-[var(--foreground)] font-medium">${state.sourceName}</span>`;
+
+        document.querySelectorAll('.sample-btn').forEach((btn) => {
+          const active = btn.dataset.sample === key;
+          btn.classList.toggle('border-2', active);
+          btn.classList.toggle('border-[var(--primary)]', active);
+          btn.classList.toggle('border', !active);
+          btn.classList.toggle('border-[var(--border)]', !active);
+        });
+
+        // Apply sensible default transform for each modality
+        if (key === 'xray') {
+          setParams(1.45, -18, 1.0, false);
+        } else if (key === 'mri') {
+          setParams(1.25, 8, 1.15, false);
+        } else {
+          setParams(1.35, -10, 1.05, false);
+        }
+        updateAll();
+      }
+
+      // Handle uploaded file
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 384;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.max(16, Math.round(img.naturalWidth * scale));
+            const h = Math.max(16, Math.round(img.naturalHeight * scale));
+            const off = document.createElement('canvas');
+            off.width = w;
+            off.height = h;
+            const ctx = off.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const raw = ctx.getImageData(0, 0, w, h).data;
+            const gray = new Uint8Array(w * h);
+            for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+              gray[i] = Math.round(0.299 * raw[j] + 0.587 * raw[j + 1] + 0.114 * raw[j + 2]);
+            }
+            state.width = w;
+            state.height = h;
+            state.origWidth = img.naturalWidth;
+            state.origHeight = img.naturalHeight;
+            state.origPixels = gray;
+            state.enhPixels = new Uint8Array(w * h);
+            state.roiRow = Math.floor(h / 2) - 4;
+            state.roiCol = Math.floor(w / 2) - 4;
+            state.sourceName = file.name;
+            state.sourceType = 'Uploaded Image';
+            el('sourceBadge').textContent = state.sourceType;
+            el('activeFileInfo').innerHTML = `Active: <span class="text-[var(--foreground)] font-medium">${file.name}</span> (${img.naturalWidth}×${img.naturalHeight})`;
+            document.querySelectorAll('.sample-btn').forEach((btn) => {
+              btn.classList.remove('border-2', 'border-[var(--primary)]');
+              btn.classList.add('border', 'border-[var(--border)]');
+            });
+            updateAll();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function setParams(alpha, beta, gamma, invert) {
+        state.alpha = alpha;
+        state.beta = beta;
+        state.gamma = gamma;
+        state.invert = invert;
+        el('alphaSlider').value = alpha;
+        el('betaSlider').value = beta;
+        el('gammaSlider').value = gamma;
+        el('invertToggle').checked = invert;
+        el('alphaVal').textContent = alpha.toFixed(2);
+        el('betaVal').textContent = beta > 0 ? `+${beta}` : String(beta);
+        el('gammaVal').textContent = gamma.toFixed(2);
+      }
+
+      // Wire controls
+      function bindUI() {
+        // Upload triggers
+        el('headerUploadBtn').addEventListener('click', () => el('fileInput').click());
+        el('dropZone').addEventListener('click', () => el('fileInput').click());
+        el('fileInput').addEventListener('change', (e) => {
+          if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+        ['dragover', 'dragenter'].forEach((evt) => {
+          el('dropZone').addEventListener(evt, (e) => {
+            e.preventDefault();
+            el('dropZone').classList.add('border-[var(--primary)]');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          el('dropZone').addEventListener(evt, (e) => {
+            e.preventDefault();
+            el('dropZone').classList.remove('border-[var(--primary)]');
+          });
+        });
+        el('dropZone').addEventListener('drop', (e) => {
+          if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        // Reset button
+        el('headerResetBtn').addEventListener('click', () => {
+          setParams(1.0, 0, 1.0, false);
+          state.tolIndex = 0;
+          el('tolSlider').value = 0;
+          el('tolVal').textContent = TOL_LABELS[0];
+          updateAll();
+        });
+
+        // Sample buttons
+        document.querySelectorAll('.sample-btn').forEach((btn) => {
+          btn.addEventListener('click', () => loadSample(btn.dataset.sample));
+        });
+
+        // Analysis size
+        el('analysisSizeSelect').addEventListener('change', (e) => {
+          state.analysisSize = parseInt(e.target.value, 10);
+          updateAll();
+        });
+
+        // Transform sliders
+        el('alphaSlider').addEventListener('input', (e) => {
+          state.alpha = parseFloat(e.target.value);
+          el('alphaVal').textContent = state.alpha.toFixed(2);
+          updateAll();
+        });
+        el('betaSlider').addEventListener('input', (e) => {
+          state.beta = parseInt(e.target.value, 10);
+          el('betaVal').textContent = state.beta > 0 ? `+${state.beta}` : String(state.beta);
+          updateAll();
+        });
+        el('gammaSlider').addEventListener('input', (e) => {
+          state.gamma = parseFloat(e.target.value);
+          el('gammaVal').textContent = state.gamma.toFixed(2);
+          updateAll();
+        });
+        el('invertToggle').addEventListener('change', (e) => {
+          state.invert = e.target.checked;
+          updateAll();
+        });
+        el('tolSlider').addEventListener('input', (e) => {
+          state.tolIndex = parseInt(e.target.value, 10);
+          el('tolVal').textContent = TOL_LABELS[state.tolIndex];
+          updateAll();
+        });
+
+        // Presets
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.preset;
+            if (p === 'original') setParams(1.0, 0, 1.0, false);
+            else if (p === 'xray-boost') setParams(1.55, -26, 1.1, false);
+            else if (p === 'bone') setParams(2.1, -60, 0.9, false);
+            else if (p === 'mri-bright') setParams(1.3, 18, 1.35, false);
+            else if (p === 'clip-demo') setParams(3.0, -90, 0.75, false);
+            updateAll();
+          });
+        });
+
+        // View mode switcher
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.viewMode = btn.dataset.mode;
+            document.querySelectorAll('.mode-btn').forEach((b) => {
+              const active = b.dataset.mode === state.viewMode;
+              b.classList.toggle('bg-[var(--primary)]', active);
+              b.classList.toggle('text-[var(--primary-foreground)]', active);
+              b.classList.toggle('text-[var(--muted-foreground)]', !active);
+            });
+            el('splitView').classList.toggle('hidden', state.viewMode !== 'split');
+            el('sideView').classList.toggle('hidden', state.viewMode !== 'side');
+            el('diffView').classList.toggle('hidden', state.viewMode !== 'diff');
+          });
+        });
+
+        // Matrix inspector mode switcher
+        document.querySelectorAll('.mat-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.matMode = btn.dataset.mat;
+            document.querySelectorAll('.mat-btn').forEach((b) => {
+              const active = b.dataset.mat === state.matMode;
+              b.classList.toggle('bg-[var(--primary)]', active);
+              b.classList.toggle('text-[var(--primary-foreground)]', active);
+              b.classList.toggle('text-[var(--muted-foreground)]', !active);
+            });
+            renderMatrixInspector();
+          });
+        });
+
+        // Row / Col sliders
+        el('rowOffsetSlider').addEventListener('input', (e) => {
+          state.roiRow = parseInt(e.target.value, 10);
+          renderMatrixInspector();
+        });
+        el('colOffsetSlider').addEventListener('input', (e) => {
+          state.roiCol = parseInt(e.target.value, 10);
+          renderMatrixInspector();
+        });
+
+        // Histogram toggles & hover tooltip
+        el('showOrigHist').addEventListener('change', drawHistogram);
+        el('showEnhHist').addEventListener('change', drawHistogram);
+
+        const histCanvas = el('histCanvas');
+        histCanvas.addEventListener('mousemove', (e) => {
+          const rect = histCanvas.getBoundingClientRect();
+          const padL = 44, padR = 14;
+          const x = e.clientX - rect.left;
+          const plotW = rect.width - padL - padR;
+          const bin = Math.round(((x - padL) / plotW) * 255);
+          if (bin >= 0 && bin <= 255) {
+            hoverBin = bin;
+            const tt = el('histTooltip');
+            tt.classList.remove('hidden');
+            tt.textContent = `Intensity ${bin} · A: ${state.histOrig[bin]} · B: ${state.histEnh[bin]}`;
+            drawHistogram();
+          }
+        });
+        histCanvas.addEventListener('mouseleave', () => {
+          hoverBin = null;
+          el('histTooltip').classList.add('hidden');
+          drawHistogram();
+        });
+
+        // Split slider drag & click-to-inspect
+        let dragging = false;
+        const stage = el('compareStage');
+        const setSplitFromClientX = (clientX) => {
+          const rect = stage.getBoundingClientRect();
+          state.splitPos = Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width));
+          drawSplitCanvas();
+        };
+        stage.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          stage.setPointerCapture(e.pointerId);
+          setSplitFromClientX(e.clientX);
+        });
+        stage.addEventListener('pointermove', (e) => {
+          if (dragging) setSplitFromClientX(e.clientX);
+        });
+        stage.addEventListener('pointerup', (e) => {
+          dragging = false;
+          const rect = stage.getBoundingClientRect();
+          const col = Math.floor(((e.clientX - rect.left) / rect.width) * state.width) - 4;
+          const row = Math.floor(((e.clientY - rect.top) / rect.height) * state.height) - 4;
+          state.roiCol = col;
+          state.roiRow = row;
+          renderMatrixInspector();
+        });
+
+        ['origCanvas', 'enhCanvas', 'diffCanvas'].forEach((id) => {
+          el(id).addEventListener('click', (e) => {
+            const c = el(id);
+            const rect = c.getBoundingClientRect();
+            state.roiCol = Math.floor(((e.clientX - rect.left) / rect.width) * state.width) - 4;
+            state.roiRow = Math.floor(((e.clientY - rect.top) / rect.height) * state.height) - 4;
+            renderMatrixInspector();
+          });
+        });
+
+        // Copy NumPy code
+        el('copyCodeBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(el('numpySnippet').textContent).then(() => {
+            el('copyCodeBtn').textContent = 'Copied!';
+            setTimeout(() => { el('copyCodeBtn').textContent = 'Copy code'; }, 1400);
+          });
+        });
+
+        // Downloads
+        el('downloadPngBtn').addEventListener('click', () => {
+          const out = document.createElement('canvas');
+          drawGrayToCanvas(out, state.enhPixels, state.width, state.height);
+          const a = document.createElement('a');
+          a.href = out.toDataURL('image/png');
+          a.download = `medenhance-enhanced-${state.sampleKey || 'scan'}.png`;
+          a.click();
+        });
+
+        el('downloadCsvBtn').addEventListener('click', () => {
+          const n = state.analysisSize;
+          const mat = resampleToSquare(state.enhPixels, state.width, state.height, n);
+          const lines = [];
+          for (let r = 0; r < n; r++) {
+            const row = [];
+            for (let c = 0; c < n; c++) row.push(Math.round(mat[r * n + c]));
+            lines.push(row.join(','));
+          }
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `medenhance-matrix-${n}x${n}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        el('downloadJsonBtn').addEventListener('click', () => {
+          const report = {
+            app: 'MedEnhance Dashboard',
+            timestamp: new Date().toISOString(),
+            source: state.sourceName,
+            dimensions: { width: state.width, height: state.height },
+            transform: { alpha: state.alpha, beta: state.beta, gamma: state.gamma, invert: state.invert },
+            tolerance: TOL_LEVELS[state.tolIndex],
+            original: {
+              mean: Number(state.lastStatsA.mean.toFixed(2)),
+              std: Number(state.lastStatsA.std.toFixed(2)),
+              min: state.lastStatsA.min,
+              max: state.lastStatsA.max,
+              rank: state.analysisA.rank,
+              nullity: state.analysisA.nullity,
+              theoremVerified: state.analysisA.verified
+            },
+            enhanced: {
+              mean: Number(state.lastStatsB.mean.toFixed(2)),
+              std: Number(state.lastStatsB.std.toFixed(2)),
+              min: state.lastStatsB.min,
+              max: state.lastStatsB.max,
+              rank: state.analysisB.rank,
+              nullity: state.analysisB.nullity,
+              theoremVerified: state.analysisB.verified
+            }
+          };
+          const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'medenhance-report.json';
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        window.addEventListener('resize', drawHistogram);
+      }
+
+      // Render thumbnails once & boot
+      function init() {
+        const themeBtn = el('themeToggleBtn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            if (isLight) {
+              document.documentElement.removeAttribute('data-theme');
+              themeBtn.textContent = 'Light Mode';
+            } else {
+              document.documentElement.setAttribute('data-theme', 'light');
+              themeBtn.textContent = 'Dark Mode';
+            }
+            drawHistogram();
+          });
+        }
+        ['xray', 'mri', 'ct'].forEach((key) => {
+          const thumbData = generateSampleScan(key, 96, 96);
+          drawGrayToCanvas(el(`thumb-${key}`), thumbData, 96, 96);
+        });
+        bindUI();
+        loadSample('xray');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
